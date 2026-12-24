@@ -1,0 +1,3 @@
+# Keep OpenWrt scripts, configuration and test fixtures portable across checkouts.
+* text=auto eol=lf
+*.ico binary

@@ -1,0 +1,457 @@
+<Window x:Class="Perimeter.Dashboard" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Icon="Perimeter.ico" Title="Perimeter · Security overview" Height="780" Width="1100" MinWidth="850" MinHeight="540"
+ WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Background="#101617"
+ Foreground="#E7EFED" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+ <Window.Resources>
+  <SolidColorBrush x:Key="Accent" Color="#73DEB7"/>
+  <SolidColorBrush x:Key="Line" Color="#2B3839"/>
+  <SolidColorBrush x:Key="Secondary" Color="#A2B5B2"/>
+  <SolidColorBrush x:Key="Warning" Color="#F5BD76"/>
+  <SolidColorBrush x:Key="Danger" Color="#FF9489"/>
+  <FontFamily x:Key="Terminal">Consolas</FontFamily>
+  <Geometry x:Key="remote">M9 17H4Q2 17 2 15V6Q2 4 4 4H20Q22 4 22 6V12 M7 20H11M9 17V20 M13 11L21 14.5L17.5 16L16 20Z</Geometry>
+  <Geometry x:Key="startup">M12 3V12 M6.5 5.8A9 9 0 1 0 17.5 5.8</Geometry>
+  <Geometry x:Key="service">M12 2L22 7L12 12L2 7Z M2 12L12 17L22 12 M2 17L12 22L22 17</Geometry>
+  <Geometry x:Key="health">M2 12H7L10 4L14 20L17 12H22</Geometry>
+  <Geometry x:Key="login">M13 3H19Q21 3 21 5V19Q21 21 19 21H13 M3 12H15 M10 7L15 12L10 17</Geometry>
+  <Geometry x:Key="shield">M12 2L21 5V11C21 16 17 20 12 22C7 20 3 16 3 11V5Z M8 12L11 15L16 9</Geometry>
+  <Geometry x:Key="event">M3 5H21V19H3Z M7 9L10 12L7 15 M13 15H17</Geometry>
+  <Style TargetType="Button">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Background" Value="#1C292A"/>
+   <Setter Property="Foreground" Value="#E7EFED"/>
+   <Setter Property="BorderBrush" Value="#415352"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Padding" Value="16,8"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="Surface" CornerRadius="5" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}"
+            Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#73DEB7"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#F5BD76"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".8"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value=".55"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="{StaticResource Accent}"/>
+   <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+   <Setter Property="Foreground" Value="#081912"/>
+   <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#A1FFD0"/></Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style x:Key="Tab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Foreground" Value="#A2B5B2"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="TabEdge" BorderThickness="0,0,0,2" Padding="16,4,16,0" Background="Transparent">
+     <ContentPresenter VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="TabEdge" Property="Background" Value="#1B302C"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="TabEdge" Property="Background" Value="#2C4842"/></Trigger>
+     <Trigger Property="Tag" Value="active">
+      <Setter TargetName="TabEdge" Property="BorderBrush" Value="#73DEB7"/>
+      <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+     </Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Label" TargetType="TextBlock">
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+   <Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style x:Key="Heading" TargetType="TextBlock">
+   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="18"/>
+   <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style x:Key="Value" TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="{StaticResource Terminal}"/>
+   <Setter Property="FontSize" Value="26"/><Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+   <Setter Property="Margin" Value="0,4,0,0"/>
+  </Style>
+  <Style x:Key="Rule" TargetType="Border">
+   <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+   <Setter Property="BorderThickness" Value="0,0,0,1"/>
+   <Setter Property="Padding" Value="0,0,0,20"/>
+   <Setter Property="Margin" Value="0,0,0,20"/>
+  </Style>
+  <Style TargetType="Expander">
+   <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
+    <StackPanel>
+     <ToggleButton x:Name="Disclosure" Content="{TemplateBinding Header}" Cursor="Hand"
+                   Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold" HorizontalAlignment="Left"
+                   IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+       <StackPanel Orientation="Horizontal" Background="Transparent" Margin="0,2">
+        <Path x:Name="Chevron" Data="M1 1L6 6L1 11" Width="12" Height="12" VerticalAlignment="Center"
+              Margin="4,0,8,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6" StrokeLineJoin="Round"/>
+        <ContentPresenter/>
+       </StackPanel>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsChecked" Value="True">
+         <Setter TargetName="Chevron" Property="Data" Value="M1 3L6 8L11 3"/>
+        </Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#B2F8DC"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="{StaticResource Warning}"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate></ToggleButton.Template>
+     </ToggleButton>
+     <ContentPresenter x:Name="Body" Visibility="Collapsed" TextElement.Foreground="#E7EFED"/>
+    </StackPanel>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="Visibility" Value="Visible"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <DockPanel Background="#101617">
+  <DockPanel DockPanel.Dock="Top" Background="#0C1112" Height="60" LastChildFill="False">
+   <StackPanel Orientation="Horizontal" Margin="20,0,32,0">
+    <Viewbox Width="32" Height="32">
+     <Canvas Width="24" Height="24">
+      <Path Fill="{StaticResource Accent}" Data="M12 1 L21.5 4.5 V10.5 C21.5 16 18.2 20.2 12 23 C5.8 20.2 2.5 16 2.5 10.5 V4.5 Z"/>
+      <Path Stroke="#0C1D1A" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+            StrokeLineJoin="Round" Data="M5.5 12 H8.5 L10.75 7 L13.5 16 L15.5 12 H18.5"/>
+     </Canvas>
+    </Viewbox>
+    <TextBlock Text="Perimeter" FontWeight="SemiBold" FontSize="21" VerticalAlignment="Center" Margin="8,0,0,0"/>
+   </StackPanel>
+   <Button x:Name="ThisPC" Style="{StaticResource Tab}" Click="PcClick" Content="This PC"/>
+   <Button x:Name="Network" Style="{StaticResource Tab}" Click="NetworkClick" Content="Router"/>
+   <Button x:Name="Summary" Style="{StaticResource Tab}" Click="SummaryClick" Content="Daily report"/>
+   <Button x:Name="OptionsTab" Style="{StaticResource Tab}" Click="OptionsClick" Content="Settings"/>
+   <Button DockPanel.Dock="Right" x:Name="Sample" Click="SampleClick" Background="#1C292A" BorderBrush="#415352"
+           Foreground="#E7EFED" Padding="12,6" VerticalAlignment="Center" Margin="0,0,24,0"/>
+  </DockPanel>
+  <Border DockPanel.Dock="Bottom" Background="#0C1112" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="24,8">
+   <DockPanel>
+    <TextBlock Text="Close to tray   ·   Right-click tray icon to exit" DockPanel.Dock="Right" Style="{StaticResource Label}" Margin="12,0,0,0"/>
+    <TextBlock x:Name="Footer" Style="{StaticResource Label}"/>
+   </DockPanel>
+  </Border>
+  <Grid>
+   <DockPanel x:Name="PcView">
+    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="24,16">
+     <DockPanel>
+      <Button x:Name="Enable" DockPanel.Dock="Right" Content="Enable monitoring" Style="{StaticResource Primary}"
+              Click="MonitorClick" VerticalAlignment="Center" Margin="16,0,0,0"/>
+      <StackPanel>
+       <TextBlock x:Name="MonitorTitle" Style="{StaticResource Heading}" FontSize="24"/>
+       <TextBlock x:Name="MonitorStatus" Style="{StaticResource Label}" Margin="0,4,0,0"/>
+      </StackPanel>
+     </DockPanel>
+    </Border>
+    <Grid>
+     <ScrollViewer x:Name="FirstRun" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="24,32" MaxWidth="800" HorizontalAlignment="Left">
+       <TextBlock Style="{StaticResource Heading}" Text="What Perimeter checks"/>
+       <TextBlock TextWrapping="Wrap" LineHeight="24" Margin="0,8,0,24"
+                  Text="Watch for remote support tools, new services, startup apps and changes to security settings. Windows logs can also reveal disk errors, crashes and repeated failures."/>
+       <TextBlock Style="{StaticResource Heading}" Text="How alerts work"/>
+       <TextBlock TextWrapping="Wrap" LineHeight="24" Margin="0,8,0,24"
+                  Text="Enable AI review in Settings to receive Windows warnings. Pending and inconclusive activity remains visible without alerts. Expand Technical details to inspect the evidence."/>
+       <TextBlock Style="{StaticResource Heading}" Text="What stays on this PC"/>
+       <TextBlock TextWrapping="Wrap" LineHeight="24" Margin="0,8,0,24"
+                  Text="Perimeter encrypts up to seven days of activity for your Windows account. Raw records stay local. Choose optional online checks in Settings."/>
+       <Button HorizontalAlignment="Left" Content="Review optional checks" Click="OptionsClick"/>
+      </StackPanel>
+     </ScrollViewer>
+     <Grid x:Name="Activity">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="34*" MinWidth="296" MaxWidth="420"/><ColumnDefinition Width="66*"/></Grid.ColumnDefinitions>
+      <Border Background="#131C1D" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+       <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="24,16,20,16">
+         <ComboBox DockPanel.Dock="Right" x:Name="Filter" SelectionChanged="FilterChanged" SelectedIndex="0" Padding="8,4" AutomationProperties.Name="Activity filter">
+          <ComboBoxItem>All activity</ComboBoxItem><ComboBoxItem>Warnings</ComboBoxItem><ComboBoxItem>System health</ComboBoxItem><ComboBoxItem>Remote tools</ComboBoxItem><ComboBoxItem>Windows CVEs</ComboBoxItem>
+          <ComboBoxItem>Pending AI</ComboBoxItem><ComboBoxItem>Likely normal</ComboBoxItem><ComboBoxItem>Inconclusive</ComboBoxItem><ComboBoxItem>Health checked</ComboBoxItem>
+         </ComboBox>
+         <TextBlock Text="Last 7 days" FontSize="16" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <ListBox x:Name="Recent" Foreground="#E7EFED" BorderThickness="0" Background="Transparent" AutomationProperties.Name="Activity"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="SelectionChanged">
+         <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+           <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="4,0,0,0" Padding="20,0">
+            <ContentPresenter VerticalAlignment="Center" Height="76"/>
+           </Border>
+           <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#1A2A29"/></Trigger>
+            <Trigger Property="IsSelected" Value="True">
+             <Setter TargetName="Row" Property="Background" Value="#1B3631"/>
+             <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource Accent}"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="#F5BD76"/></Trigger>
+           </ControlTemplate.Triggers>
+          </ControlTemplate></Setter.Value></Setter>
+         </Style></ListBox.ItemContainerStyle>
+         <ListBox.ItemTemplate><DataTemplate>
+          <DockPanel VerticalAlignment="Center">
+           <Viewbox Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center">
+            <Canvas Width="24" Height="24">
+             <Path Data="{Binding Symbol}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round">
+              <Path.Style><Style TargetType="Path">
+               <Setter Property="Stroke" Value="{StaticResource Secondary}"/>
+               <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                 <Setter Property="Stroke" Value="{StaticResource Accent}"/>
+                </DataTrigger>
+               </Style.Triggers>
+              </Style></Path.Style>
+             </Path>
+            </Canvas>
+           </Viewbox>
+           <StackPanel>
+            <TextBlock Text="{Binding Title}" Foreground="#E7EFED" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+            <DockPanel Margin="0,4,0,0">
+             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Label}" Text="{Binding Time}" FontFamily="{StaticResource Terminal}"/>
+             <TextBlock FontSize="13" Foreground="{Binding Ink}" Text="{Binding Caption}" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+           </StackPanel>
+          </DockPanel>
+         </DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+       </DockPanel>
+      </Border>
+      <ScrollViewer x:Name="ReportPane" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+       <StackPanel Margin="32,16" MaxWidth="820" HorizontalAlignment="Stretch">
+        <DockPanel>
+         <TextBlock DockPanel.Dock="Right" x:Name="EventTime" FontFamily="{StaticResource Terminal}" Style="{StaticResource Label}"/>
+         <TextBlock x:Name="Level" FontSize="14" Style="{StaticResource Label}" FontWeight="SemiBold"/>
+        </DockPanel>
+        <TextBlock x:Name="Subject" Foreground="#F0FAF6" Style="{StaticResource Heading}" TextWrapping="Wrap" FontSize="26" Margin="0,8,0,8"/>
+        <Expander x:Name="HistoryPanel" Visibility="Collapsed" Margin="0,0,0,10">
+         <ListBox x:Name="Occurrences" Background="#0C1314" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                  Margin="0,6,0,0" MaxHeight="156" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                  AutomationProperties.Name="Reports in this incident" SelectionChanged="OccurrenceChanged">
+          <ListBox.ItemContainerStyle>
+           <Style TargetType="ListBoxItem">
+            <Setter Property="Template">
+             <Setter.Value>
+              <ControlTemplate TargetType="ListBoxItem">
+               <Border x:Name="LineItem" Padding="10,7,20,7" Background="Transparent" BorderThickness="3,0,0,0" BorderBrush="Transparent">
+                <ContentPresenter/>
+               </Border>
+               <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="LineItem" Property="Background" Value="#1A2A29"/></Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                 <Setter TargetName="LineItem" Property="Background" Value="#1B3631"/>
+                 <Setter TargetName="LineItem" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                </Trigger>
+               </ControlTemplate.Triggers>
+              </ControlTemplate>
+             </Setter.Value>
+            </Setter>
+           </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate><DataTemplate>
+           <Grid TextElement.Foreground="#E7EFED" TextElement.FontSize="13">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Time}"/>
+            <TextBlock Grid.Column="1" Text="{Binding Count}" HorizontalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Text="{Binding Source}" HorizontalAlignment="Right" Foreground="{StaticResource Secondary}"/>
+           </Grid>
+          </DataTemplate></ListBox.ItemTemplate>
+         </ListBox>
+        </Expander>
+        <TextBlock x:Name="What" TextWrapping="Wrap" FontSize="15" LineHeight="21"/>
+        <StackPanel x:Name="AdvicePanel" Margin="0,10,0,0">
+         <TextBlock Text="What to do" FontWeight="SemiBold" FontSize="16"/>
+         <TextBlock x:Name="Guidance" TextWrapping="Wrap" LineHeight="22" Margin="0,4,0,0"/>
+        </StackPanel>
+        <TextBlock x:Name="Opinion" Style="{StaticResource Label}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+        <StackPanel x:Name="Actions" Margin="0,10,0,0">
+         <WrapPanel>
+          <Button x:Name="Review" Style="{StaticResource Primary}" Click="ReviewedClick" Content="Mark reviewed" Margin="0,0,8,0"/>
+          <Button x:Name="Expected" Click="ExpectedClick" Content="I expected this"/>
+         </WrapPanel>
+         <TextBlock x:Name="Disclaimer" Style="{StaticResource Label}" Margin="0,8,0,0"/>
+        </StackPanel>
+        <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,10,0,0"
+                Visibility="{Binding Visibility, ElementName=Technical}">
+         <Expander x:Name="Technical" Header="Technical details">
+          <StackPanel Margin="0,12,0,0">
+           <TextBox x:Name="EvidenceText" Foreground="#AFF2CB" IsReadOnly="True" TextWrapping="Wrap" Background="#080F0F" BorderThickness="0"
+                    FontFamily="Consolas" FontWeight="Normal" Padding="12" AutomationProperties.Name="Local evidence timeline"/>
+           <Button x:Name="Raw" Click="RawClick" Content="Raw details" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+          </StackPanel>
+         </Expander>
+        </Border>
+       </StackPanel>
+      </ScrollViewer>
+     </Grid>
+     <ScrollViewer x:Name="DailyPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="24" MaxWidth="1100">
+       <Border Style="{StaticResource Rule}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource Heading}" Text="Last 24 hours"/>
+         <UniformGrid Columns="4" Margin="0,20,0,0">
+      <StackPanel><TextBlock Style="{StaticResource Label}" Text="Warnings"/><TextBlock x:Name="Unresolved" Style="{StaticResource Value}"/></StackPanel>
+      <StackPanel><TextBlock Style="{StaticResource Label}" Text="Remote tools seen"/><TextBlock x:Name="RemoteCount" Style="{StaticResource Value}"/></StackPanel>
+      <StackPanel><TextBlock Style="{StaticResource Label}" Text="Health events"/><TextBlock x:Name="HealthCount" Style="{StaticResource Value}"/></StackPanel>
+      <StackPanel><TextBlock Style="{StaticResource Label}" Text="Time observed"/><TextBlock x:Name="Observed" Style="{StaticResource Value}"/></StackPanel>
+         </UniformGrid>
+         <TextBlock x:Name="DayText" TextWrapping="Wrap" LineHeight="24" Margin="0,20,0,0"/>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource Rule}">
+        <StackPanel>
+         <TextBlock Style="{StaticResource Heading}" Text="Monitoring coverage"/>
+         <ItemsControl x:Name="Hours" Margin="0,16,0,8" AutomationProperties.Name="Minutes observed per hour">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate>
+           <Border Height="60" Background="#253936" Margin="0,0,4,0" ToolTip="{Binding Caption}" AutomationProperties.Name="{Binding Caption}">
+            <Border Height="{Binding Minutes}" VerticalAlignment="Bottom" Background="{StaticResource Accent}"/>
+           </Border>
+          </DataTemplate></ItemsControl.ItemTemplate>
+         </ItemsControl>
+         <DockPanel>
+          <TextBlock Style="{StaticResource Label}" DockPanel.Dock="Right" Text="Now"/>
+          <TextBlock Style="{StaticResource Label}" Text="24 hours ago"/>
+          <TextBlock Style="{StaticResource Label}" HorizontalAlignment="Center" Text="Minutes observed per hour   ·   Gray marks gaps"/>
+         </DockPanel>
+         <TextBlock x:Name="CoverageSummary" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22"/>
+         <TextBlock x:Name="Loss" Margin="0,8,0,0" Foreground="#F5BD76" TextWrapping="Wrap"/>
+         <Expander x:Name="Sources" Header="Source details" Margin="0,16,0,0">
+          <StackPanel Margin="0,12,0,0">
+           <ItemsControl x:Name="CoverageRows">
+            <ItemsControl.ItemTemplate><DataTemplate>
+             <DockPanel Margin="0,4">
+              <TextBlock Text="{Binding Name}" Width="200" TextWrapping="Wrap" Foreground="#E7EFED"/>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" FontWeight="Normal" Style="{StaticResource Label}" Margin="16,0,0,0"/>
+              <TextBlock Text="{Binding Status}" FontWeight="Normal" Foreground="#E7EFED" TextWrapping="Wrap"/>
+             </DockPanel>
+            </DataTemplate></ItemsControl.ItemTemplate>
+           </ItemsControl>
+           <TextBlock x:Name="CoverageText" Style="{StaticResource Label}" Margin="0,12,0,0" FontWeight="Normal"/>
+          </StackPanel>
+         </Expander>
+        </StackPanel>
+       </Border>
+       <Expander Header="Current startup apps and services">
+        <StackPanel Margin="0,12,0,0">
+         <TextBlock Style="{StaticResource Label}" FontWeight="Normal" Text="These names stay in memory for this session. Existing entries form the baseline for detecting changes."/>
+         <ComboBox x:Name="InventoryGroup" HorizontalAlignment="Left" Margin="0,12" Padding="8,4" SelectionChanged="InventoryChanged" SelectedIndex="0" AutomationProperties.Name="Inventory type">
+          <ComboBoxItem>Startup apps</ComboBoxItem><ComboBoxItem>Services</ComboBoxItem>
+         </ComboBox>
+         <ListBox x:Name="InventoryRows" MaxHeight="220" FontWeight="Normal" AutomationProperties.Name="Current inventory"/>
+        </StackPanel>
+       </Expander>
+      </StackPanel>
+     </ScrollViewer>
+     <ScrollViewer x:Name="OptionsPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="24" MaxWidth="1100">
+       <Border Style="{StaticResource Rule}">
+        <DockPanel>
+         <Button x:Name="MonitorButton" DockPanel.Dock="Right" Click="MonitorClick" Margin="16,0,0,0" VerticalAlignment="Center"/>
+         <StackPanel>
+          <TextBlock Text="Windows monitoring" Style="{StaticResource Heading}"/>
+          <TextBlock Style="{StaticResource Label}" Margin="0,4,0,0" Text="Watch for remote tools, startup changes, new services and system errors while Perimeter runs."/>
+         </StackPanel>
+        </DockPanel>
+       </Border>
+       <Border Style="{StaticResource Rule}">
+        <StackPanel>
+         <TextBlock Text="Optional checks" Style="{StaticResource Heading}"/>
+         <CheckBox x:Name="Extended" Margin="0,16,0,0" Click="ExtraClick" Content="Additional Windows sources"/>
+         <TextBlock Style="{StaticResource Label}" Margin="20,4,0,0" Text="Read Security and Sysmon logs, scheduled tasks and local administrators when available."/>
+         <CheckBox x:Name="Agent" Margin="0,16,0,0" Click="AgentClick" Content="AI review and web lookup before Windows warnings"/>
+         <TextBlock Style="{StaticResource Label}" Margin="20,4,0,0" Text="Codex checks public documentation for pending activity every 30 minutes, up to 48 batches in 24 hours. Defender and memory checks stay on this PC. When off, new activity stays pending without Windows warnings."/>
+         <DockPanel Margin="0,16,0,0">
+          <Button x:Name="CheckPatches" DockPanel.Dock="Right" Click="PatchesNow" Content="Check updates now" Margin="16,0,0,0"/>
+          <StackPanel>
+           <CheckBox x:Name="Patches" Click="PatchesClick" Content="Microsoft CVE checks"/>
+           <TextBlock Style="{StaticResource Label}" Margin="20,4,0,0" Text="Compare this Windows build and missing updates with Microsoft security advisories daily."/>
+          </StackPanel>
+         </DockPanel>
+         <TextBlock x:Name="ValidationStatus" Style="{StaticResource Label}" Margin="0,16,0,0"/>
+        </StackPanel>
+       </Border>
+       <Border Style="{StaticResource Rule}">
+        <DockPanel>
+         <Button x:Name="TestNotification" DockPanel.Dock="Right" Click="ToastClick" Content="Test notification" Margin="16,0,0,0"/>
+         <StackPanel>
+          <CheckBox x:Name="Notifications" Content="Show Windows notifications"/>
+          <TextBlock Style="{StaticResource Label}" Margin="20,4,0,0" Text="Monitoring continues when notifications are off."/>
+          <TextBlock x:Name="NotificationWarning" Style="{StaticResource Label}" Margin="20,0,0,0" Foreground="#FFCA76"/>
+         </StackPanel>
+        </DockPanel>
+       </Border>
+       <DockPanel>
+        <Button x:Name="ClearHistory" DockPanel.Dock="Right" Content="Clear history" Foreground="#FF9489" Click="ClearClick" Margin="16,0,0,0"/>
+        <StackPanel>
+         <TextBlock Style="{StaticResource Heading}" Text="Local history"/>
+         <TextBlock Style="{StaticResource Label}" Margin="0,4,0,0" Text="Clearing history removes up to seven days of PC activity and resets comparison baselines."/>
+        </StackPanel>
+       </DockPanel>
+      </StackPanel>
+     </ScrollViewer>
+    </Grid>
+   </DockPanel>
+   <ScrollViewer x:Name="RouterView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="24" MaxWidth="1200">
+     <Border Style="{StaticResource Rule}">
+      <DockPanel>
+       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="PauseRouter" Click="PauseRouterClick" Margin="8,0,0,0"/>
+        <Button x:Name="Refresh" Content="Refresh" Click="RefreshClick" Margin="8,0,0,0"/>
+        <Button x:Name="Connect" Click="ConnectClick" Margin="8,0,0,0"/>
+       </StackPanel>
+       <StackPanel>
+        <DockPanel>
+         <Ellipse x:Name="Dot" Width="12" Height="12" Margin="0,0,12,0"/>
+         <TextBlock x:Name="Headline" Style="{StaticResource Heading}" FontSize="24"/>
+        </DockPanel>
+        <TextBlock x:Name="SourceLabel" Style="{StaticResource Label}" Margin="0,4,0,0"/>
+        <TextBlock x:Name="Detail" Style="{StaticResource Label}" Margin="0,4,0,0"/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
+     <StackPanel x:Name="ReadingsPanel">
+      <UniformGrid Columns="4" Margin="0,0,0,32">
+      <StackPanel><TextBlock Style="{StaticResource Label}" Text="WAN denied · estimate"/><TextBlock x:Name="Denied" Style="{StaticResource Value}"/></StackPanel>
+      <StackPanel><TextBlock Style="{StaticResource Label}" Text="New-state packets"/><TextBlock x:Name="Packets" Style="{StaticResource Value}"/></StackPanel>
+      <StackPanel><TextBlock Style="{StaticResource Label}" Text="Upload · MiB"/><TextBlock x:Name="Upload" Style="{StaticResource Value}"/></StackPanel>
+      <StackPanel><TextBlock Style="{StaticResource Label}" Text="Alerts · 24 hours"/><TextBlock x:Name="Warnings" Style="{StaticResource Value}"/></StackPanel>
+      </UniformGrid>
+      <Border Style="{StaticResource Rule}">
+       <StackPanel>
+        <DockPanel>
+         <TextBlock x:Name="ChartSummary" DockPanel.Dock="Right" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+         <TextBlock Text="Outbound traffic" Style="{StaticResource Heading}"/>
+        </DockPanel>
+        <Grid Height="148" Margin="0,12,0,8">
+         <Canvas x:Name="Plot" Background="Transparent" ClipToBounds="True"/>
+         <TextBlock x:Name="EmptyPlot" Text="Waiting for traffic readings" Style="{StaticResource Label}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+        <DockPanel>
+         <TextBlock Text="Now" DockPanel.Dock="Right" Style="{StaticResource Label}"/>
+         <TextBlock Text="24 hours ago" Style="{StaticResource Label}"/>
+         <TextBlock Text="5-minute windows    ·    Amber marks alerts    ·    Gaps indicate missing data" HorizontalAlignment="Center" Style="{StaticResource Label}"/>
+        </DockPanel>
+       </StackPanel>
+      </Border>
+      <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+       <StackPanel Margin="0,0,24,0">
+        <TextBlock Text="Alerts and service events · 7 days" Style="{StaticResource Heading}" Margin="0,0,0,16"/>
+        <StackPanel x:Name="Alerts"/>
+       </StackPanel>
+       <StackPanel Grid.Column="1">
+        <TextBlock Text="Router review" Style="{StaticResource Heading}"/>
+        <TextBlock x:Name="ReviewStatus" Style="{StaticResource Label}" Margin="0,12,0,8"/>
+        <TextBlock x:Name="ReviewText" TextWrapping="Wrap" LineHeight="22"/>
+       </StackPanel>
+      </Grid>
+     </StackPanel>
+    </StackPanel>
+   </ScrollViewer>
+  </Grid>
+ </DockPanel>
+</Window>

@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Perimeter · Windows companion preview</title>
+<style>
+*{box-sizing:border-box}
+:root{
+ color-scheme:dark;
+ --navy:#0c1112;--soft:#101617;--panel:#131c1d;--line:#2b3839;
+ --ink:#e7efed;--muted:#a2b5b2;--teal:#73deb7;--mint:#1b3631;--red:#ff9489;--amber:#f5bd76;
+ --mono:Consolas,"Liberation Mono",monospace;
+}
+body{margin:0;background:var(--soft);font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+button,select{font:inherit;font-weight:600;cursor:pointer;color:inherit}
+button{border:1px solid transparent;background:transparent;border-radius:5px;padding:8px 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover{background:#1b292a}
+button:focus-visible,select:focus-visible,.detail:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}h1,h2,h3,strong,b{font-weight:600}
+.time,.steps time,.bar,.legend,footer time{font-family:var(--mono)}
+h1,h2{font-size:26px;line-height:1.25;letter-spacing:-.5px}h3{font-size:16px}
+.wrap{max-width:1220px;padding:0 32px;margin:auto}
+.flex,.between,.brand,.tools,.head,.actions,.source,.tabs{display:flex;align-items:center;gap:10px}
+.between,.head{justify-content:space-between}
+header{background:var(--navy);border-bottom:1px solid var(--line)}
+header .wrap{min-height:64px}
+.brand{font-size:21px;font-weight:600;letter-spacing:-.5px;gap:8px;margin-right:24px}
+.brand svg{height:32px;width:32px;color:var(--teal)}
+.tabs{gap:0;align-self:stretch}
+.tabs button{height:100%;padding:0 16px;color:var(--muted);border-radius:0}
+.tabs button[aria-pressed=true]{color:var(--teal);box-shadow:inset 0 -2px var(--teal)}
+.tools{margin-left:auto;gap:6px}
+.tools button{padding:6px 10px;font-size:13px}
+.tools .reset{color:var(--muted)}
+.tools svg,.toast svg{width:17px;height:17px}
+.sample,.badge,.label{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap}
+.sample{color:var(--muted);border-right:1px solid var(--line);padding-right:16px;margin-right:6px;font-weight:400}
+.heading{padding:28px 0;gap:24px}
+.heading .sub{margin-top:5px}
+.systems{gap:28px}
+.systems svg{color:var(--teal)}
+.sub,.time,footer,.source,.hint{color:var(--muted);font-size:13px}
+.danger{color:var(--red)}
+.warning{color:var(--amber)}
+.reviewed{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(346px,36%) minmax(0,1fr);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.panel{min-width:0;background:var(--panel)}
+.layout>.panel:first-child{border-right:1px solid var(--line)}
+.head{padding:16px 22px}
+select{font-size:13px;padding:6px 8px;border:1px solid #415352;border-radius:5px;background:#1c292a}
+.event{padding:16px 22px;width:100%;text-align:left;border:none;border-radius:0;gap:14px;justify-content:flex-start;font-weight:400}
+.event[aria-pressed=true]{background:var(--mint);box-shadow:inset 3px 0 var(--teal)}
+.event svg{color:var(--muted)}
+.event[aria-pressed=true] svg{color:var(--teal)}
+.event strong{display:block;font-size:15px;line-height:1.4;margin-bottom:3px}
+.event .time{margin-left:auto;white-space:nowrap;align-self:flex-start;padding-top:2px}
+.detail,.layout>.summary:last-child{padding:28px 32px;background:#11191a}
+.source{gap:10px;flex-wrap:wrap}
+.source time{margin-left:auto}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.hero h2{margin:10px 0 8px}
+.hero p,.detail p,dialog p{color:#cbd8d6;line-height:1.55}
+.hero p{font-size:16px}
+hr{border:none;border-top:1px solid var(--line);margin:22px 0}
+.steps{list-style:none;margin:16px 0 22px;padding:0}
+.steps li{display:grid;grid-template-columns:62px 12px 1fr;gap:10px;align-items:start;position:relative}
+.steps li+li{padding-top:16px}
+.steps time{font-size:13px;color:var(--muted);padding-top:1px}
+.pin{position:relative;border:2px solid var(--teal);border-radius:50%;width:10px;height:10px;margin-top:6px;background:var(--panel);z-index:1}
+.steps li:not(:last-child):after{content:'';position:absolute;background:#41635a;left:76px;top:12px;bottom:-23px;width:1px}
+.steps li:last-child .pin{background:var(--teal)}
+.steps .sub{margin-top:2px}
+.response{padding-top:20px;border-top:1px solid var(--line)}
+.response p{font-size:14px;margin-top:4px}
+.actions{margin-top:16px;flex-wrap:wrap;align-items:stretch}
+.primary{color:var(--navy);background:var(--teal)}
+.primary:hover{background:#aeffd4}
+.secondary{background:#1c292a;border-color:#415352}
+.secondary:hover{border-color:var(--teal)}
+footer{padding:17px 0 23px;flex-wrap:wrap}
+footer svg{width:15px;height:15px}
+footer .flex{gap:6px}
+dialog{background:var(--panel);border:1px solid #415352;color:var(--ink);padding:26px;width:min(440px,94vw);border-radius:8px;box-shadow:0 20px 90px #0009}
+dialog::backdrop{background:#030808c9}
+dialog h2{margin:10px 0}dialog ol{padding-left:21px}dialog li{margin:7px 0}
+.toast{border:1px solid var(--line);border-radius:8px;position:fixed;bottom:21px;right:21px;width:min(375px,calc(100vw - 34px));padding:14px 17px 16px;box-shadow:0 10px 38px #0008;border-color:var(--teal);z-index:2}
+.toast .between{font-size:12px;margin-bottom:9px}
+.toast .between svg{color:var(--teal)}
+.toast button{padding:6px 11px}
+.toast .secondary{width:100%;margin-top:14px}
+.summary{padding:23px}
+.summary h2{margin-bottom:5px}
+.chart{display:flex;align-items:end;height:145px;gap:6px;margin:20px 0 6px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top, transparent 0,transparent 35px,var(--line) 35px,var(--line) 36px)}
+.bar{flex:1;background:var(--teal);border-radius:2px;text-align:center;color:var(--navy);font-size:12px;min-width:0}
+.bar.hot{background:var(--red)}
+.legend{font-size:12px;color:var(--muted)}
+.check{display:flex;align-items:flex-start;gap:12px;margin-top:18px}
+.check svg{color:var(--teal);margin-top:3px}
+.check .sub{margin-top:3px}
+.empty{padding:24px}
+.explain{display:flex;gap:12px;align-items:flex-start;margin:4px 18px 0;padding:17px 0;border-top:1px solid var(--line)}
+.explain svg{color:var(--teal);margin-top:2px}
+.explain p{margin-top:3px}
+@media(max-width:950px){
+ .wrap{padding:0 18px}.systems{gap:16px}.systems .sub{max-width:150px}
+ .layout{grid-template-columns:320px 1fr}.detail,.layout>.summary:last-child{padding:20px}
+ .event{padding:14px 16px;gap:10px}.event strong{font-size:14px}.brand{margin-right:8px}
+ .tools button span:not([data-icon]){display:none}
+}
+@media(max-width:790px){
+ .explain{display:none}.layout{grid-template-columns:1fr}
+ .layout>.panel:first-child{border:none;border-bottom:1px solid var(--line)}
+ .heading{align-items:flex-start;flex-direction:column;padding:20px 0;gap:16px}
+ .systems .sub{max-width:none}.systems{gap:28px}
+ .tabs button{padding:0 10px}
+ .tools button{padding:8px}.summary{padding:18px}
+}
+@media(max-width:620px){
+ .wrap{padding:0 12px}header .wrap{flex-wrap:wrap;gap:0;padding-top:8px}
+ .brand{font-size:18px;gap:5px;margin-right:0}.brand svg{width:26px}
+ .sample{padding-right:8px;font-size:12px;margin-right:0}.tools{gap:4px}
+ .tabs{width:100%;order:3}.tabs button{height:44px;flex:1}
+ h1,h2{font-size:22px}.heading{gap:14px}.systems{gap:8px;flex-wrap:wrap}
+ .systems .flex{font-size:13px;margin-right:12px;gap:6px}.systems svg{width:18px;height:18px}
+ .systems .sub{display:inline;font-size:12px;margin-left:6px}
+ .head{padding:12px}.event{gap:8px;padding:14px 12px}.event .time{font-size:12px}
+ .event .sub{font-size:12px}.detail,.layout>.summary:last-child{padding:16px}
+ .hero p{font-size:15px}.actions button{flex:1;padding:10px 6px}.chart{gap:3px}
+ .toast{right:16px}.steps li{gap:6px}.steps li:not(:last-child):after{left:72px}
+}
+@media(max-width:360px){.brand{font-size:16px}.tools button{padding:6px}.sample{font-size:11px}.head h3{font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap between">
+<div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true">
+ <path fill="currentColor" stroke="none" d="M12 1 L21.5 4.5 V10.5 C21.5 16 18.2 20.2 12 23 C5.8 20.2 2.5 16 2.5 10.5 V4.5 Z"/>
+ <path stroke="#0c1d1a" stroke-width="2.1" d="M5.5 12 H8.5 L10.75 7 L13.5 16 L15.5 12 H18.5"/>
+</svg>Perimeter</div>
+<nav class="tabs" aria-label="Views">
+<button id="inbox" aria-pressed="true">Activity</button>
+<button id="daily" aria-pressed="false">Daily report</button>
+</nav>
+<div class="tools">
+<span class="sample">Sample data</span>
+<button class="secondary" id="preview" aria-label="Test notification" title="Test notification"><span data-icon="bell"></span><span>Test notification</span></button>
+<button id="reset" class="reset" aria-label="Reset demo" title="Reset demo"><span data-icon="reset"></span><span>Reset</span></button>
+</div></div></header>
+<main class="wrap">
+<div class="heading between">
+ <div aria-live="polite"><h1 id="count"></h1><div class="sub" id="priority"></div></div>
+ <div class="systems flex">
+  <div class="flex"><span data-icon="pc"></span><div><strong>Office PC</strong><div class="sub">Monitoring active</div></div></div>
+  <div class="flex"><span data-icon="router"></span><div><strong>Home router</strong><div class="sub">Connected · Updated 12s ago</div></div></div>
+ </div>
+</div>
+<div id="activity" class="layout">
+<section class="panel"><div class="head"><h3>Recent activity</h3>
+<select id="filter" aria-label="Filter recent activity"><option value="all">All activity</option><option value="open">Needs review</option><option>Windows</option><option>Router</option></select>
+</div><div id="list"></div>
+<div class="explain"><span data-icon="eye"></span><div><strong>What Perimeter can see</strong><p class="sub">Windows reports activity on this PC. The router checks network settings even while this PC sleeps.</p></div></div></section>
+<section class="panel detail" id="detail" tabindex="-1" aria-label="Selected event"></section>
+</div>
+<div class="layout" id="report" hidden>
+<section class="panel summary"><h3>Monitoring coverage</h3>
+<div class="check"><span data-icon="pc"></span><div><strong>Office PC · 22h 30m</strong><p class="sub">Windows monitoring paused during sleep from 2:00 to 3:30 AM.</p></div></div>
+<div class="check"><span data-icon="router"></span><div><strong>Router · 24h</strong><p class="sub">The router continued checking DNS while the PC slept. One change was reversed.</p></div></div>
+<div class="check"><span data-icon="eye"></span><div><strong>Limited visibility</strong><p class="sub">Only this PC reports running apps. The router cannot confirm who controlled a device.</p></div></div>
+<hr><p class="sub">Sample period ending December 21 at 2:08 PM. Times are local.</p>
+</section>
+<section class="panel summary"><div class="source">Last 24 hours</div><h2 id="dailyCount"></h2><p id="dailySummary"></p>
+<div class="chart" id="chart" role="img" aria-label="Hourly Windows and router observations with two hours containing alerts"></div>
+<div class="between legend"><span>24h ago</span><span>18h</span><span>12h</span><span>6h</span><span>Now</span></div>
+<div class="flex legend" style="margin-top:14px;gap:18px"><span class="label"><i class="dot" style="color:var(--teal)"></i>Routine</span><span class="label"><i class="dot" style="color:var(--red)"></i>Hour with alert</span></div>
+<hr><h3>What needs attention</h3><div id="pending"></div></section>
+</div>
+<footer class="between"><span class="flex"><span data-icon="lock"></span>Offline demo · No device access or real security changes</span><time>Dec 21, 2026 · 2:08 PM</time></footer>
+</main>
+<aside class="panel toast" id="toast" hidden aria-label="Sample notification" aria-live="polite">
+<div class="between"><div class="flex"><span id="toastMark"></span>Perimeter · Sample notification</div><button id="dismiss" aria-label="Dismiss toast"><span data-icon="close"></span></button></div>
+<h3>Review a remote access app</h3><p class="sub">Did you ask for help? Open Perimeter to check the details before continuing.</p>
+<button class="secondary" id="openToast">Review alert</button>
+</aside>
+<dialog id="confirm" aria-labelledby="dialogTitle">
+<span class="badge reviewed">Simulation only</span>
+<h2 id="dialogTitle"></h2><div id="advice"></div>
+<div class="actions"><button id="commit" class="primary"></button><button class="secondary" id="cancel">Cancel</button></div>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+$("toastMark").append(document.querySelector(".brand svg").cloneNode(true));
+const paths = {
+ remote:'M9 17H4Q2 17 2 15V6Q2 4 4 4H20Q22 4 22 6V12 M7 20H11M9 17V20 M13 11L21 14.5L17.5 16L16 20Z',
+ login:'M13 3H19Q21 3 21 5V19Q21 21 19 21H13 M3 12H15 M10 7L15 12L10 17',
+ shield:'M12 2L21 5V11C21 16 17 20 12 22C7 20 3 16 3 11V5Z M8 12L11 15L16 9',
+ pc:'M4 4H20Q22 4 22 6V15Q22 17 20 17H4Q2 17 2 15V6Q2 4 4 4Z M12 17V21 M7 21H17',
+ router:'M4 13H20Q22 13 22 15V19Q22 21 20 21H4Q2 21 2 19V15Q2 13 4 13Z M6 17H6.1 M10 17H10.1 M16 17H18 M5 6Q12 0 19 6 M8 9Q12 5.5 16 9',
+ globe:'M22 12A10 10 0 1 0 2 12A10 10 0 1 0 22 12 M2 12H22 M12 2C6 7 6 17 12 22C18 17 18 7 12 2Z',
+ bell:'M3 17Q6 14 6 9A6 6 0 0 1 18 9Q18 14 21 17Z M10 20Q12 23 14 20 M12 2V3',
+ reset:'M4 10A8.5 8.5 0 1 1 6 18M4 4V10H10',
+ lock:'M6 10H18Q20 10 20 12V19Q20 21 18 21H6Q4 21 4 19V12Q4 10 6 10 M8 10V7A4 4 0 0 1 16 7V10 M12 14V17',
+ close:'M6 6L18 18 M6 18L18 6',
+ eye:'M2 12Q12 -2 22 12Q12 26 2 12Z M15 12A3 3 0 1 0 9 12 A3 3 0 1 0 15 12'
+};
+const icon = name => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
+
+const events = [
+ {name:"ScreenConnect started",title:"Did you request remote support?",source:"Windows",time:"2:07 PM",level:"High priority",color:"danger",icon:"remote",
+  description:"ScreenConnect opened from Downloads and connected to a remote server. We can’t tell whether anyone viewed or controlled your screen.",
+  steps:[["2:06:41","ScreenConnect opened","First launch seen on Office PC. Publisher signature verified."],["2:06:45","The app made an outbound connection","Windows linked the connection to the same process."],["2:07:00","Remote control unconfirmed","No session record was available for this app."]],
+  prompt:"If this was unexpected",help:"End the call and disconnect this PC from the network. Contact someone you trust using a number you already know.",
+  action:"I didn’t request this",other:"I expected this"},
+ {name:"Remote sign-ins failed",title:"Repeated Remote Desktop attempts",source:"Windows",time:"10:32 AM",level:"Review",color:"warning",icon:"login",
+  description:"Windows recorded six failed remote sign-ins in two minutes. These attempts could be a saved password that needs updating.",
+  steps:[["10:30:11","First sign-in failed","Remote Desktop reported an authentication failure."],["10:32:04","Five more attempts failed","The same source made all six attempts."],["10:36:00","No successful sign-in observed","Only available Windows records were checked."]],
+  prompt:"Do you use Remote Desktop?",help:"Check whether another device was trying to reconnect. If you don’t use Remote Desktop, review whether it should be enabled.",
+  action:"Review next steps",other:"I recognize these"},
+ {name:"DNS settings restored",title:"DNS matches the approved settings",source:"Router",time:"9:15 AM",level:"Recovered",color:"",icon:"globe",
+  description:"The home router briefly reported a different DNS configuration. The original settings are back. Perimeter cannot determine who changed them.",
+  steps:[["9:12:07","The router detected a change","The DNS setting advertised to devices differed from the baseline."],["9:15:11","The setting reverted","The router matched the previously approved baseline."]],
+  prompt:"Check for planned maintenance",help:"Verify changes with the router owner. Keep the existing baseline if you don’t recognize the change."},
+ {name:"Defender scan finished",title:"Quick scan completed",source:"Windows",time:"8:50 AM",level:"Completed",color:"",icon:"shield",
+  description:"Microsoft Defender reported no threats during this quick scan. A scan result covers only what Defender examined.",
+  steps:[["8:45:20","Scheduled scan started","Windows reported a quick scan."],["8:50:19","Scan finished","No detections reported for this scan."]],
+  prompt:"Review protection history",help:"Windows Security has more detail about recent scans and protection status."},
+ {name:"Quick Assist opened",title:"Quick Assist was expected",source:"Windows",time:"8:14 AM",level:"Expected",color:"reviewed",icon:"remote",
+  description:"The owner recognized this Quick Assist launch. That decision only applies to this event. New launches will still appear for review.",
+  steps:[["8:14:03","Quick Assist opened","Windows identified the Microsoft app."],["8:14:28","Owner recognized the launch","Perimeter recorded this one decision."],["8:28:31","The app closed","No active process remained."]],
+  prompt:"Approval scope",help:"Marking a launch as expected never grants keyboard or screen access."}
+];
+const pending = () => events.filter(e=>e.action && !e.decision);
+const visible = () => events.filter(e=>$("filter").value==="all" || ($("filter").value==="open"?pending().includes(e):e.source===$("filter").value));
+let current=events[0], daily=false,accept=false;
+const level = e => e.decision || e.level;
+const tone = e => e.decision ? "reviewed" : e.color;
+function eventRow(e) {
+ return '<button class="event" data-index="'+events.indexOf(e)+'" aria-pressed="'+(!daily&&current===e)+'"><span>'+icon(e.icon)+'</span><span><strong>'+e.name+'</strong><span class="sub"><span class="'+tone(e)+'">'+level(e)+'</span> · '+e.source+'</span></span><time class="time">'+e.time+'</time></button>';
+}
+function showDetail(e){
+ if(!e){$("detail").innerHTML='<h3>All caught up</h3><p>Choose All activity to see reviewed events.</p>';return}
+ const steps=e.steps.map(s=>'<li><time>'+s[0]+'</time><span class="pin"></span><div><strong>'+s[1]+'</strong><div class="sub">'+s[2]+'</div></div></li>').join('');
+ const next = e.decision ? '<strong>'+e.decision+' for this event</strong><p>This demo only changed the review label. It did not stop a program or grant access.</p><div class="actions"><button class="secondary" id="undo">Undo review</button></div>' :
+ '<strong>'+e.prompt+'</strong><p>'+e.help+'</p>'+(e.action?'<div class="actions"><button class="primary" id="unexpected">'+e.action+'</button><button class="secondary" id="expected">'+e.other+'</button></div>':'');
+ $("detail").innerHTML='<div class="source"><span class="badge '+tone(e)+'">'+level(e)+'</span> · '+(e.source==="Router"?"Home router":"Office PC")+'<time class="time">'+e.time+'</time></div><div class="hero"><h2>'+e.title+'</h2><p>'+e.description+'</p></div><hr><h3>What happened</h3><ol class="steps">'+steps+'</ol><div class="response">'+next+'</div>';
+ if($("unexpected")){
+    $("unexpected").onclick=()=>ask(false);
+    $("expected").onclick=()=>ask(true);
+ }
+ if($("undo"))$("undo").onclick=()=>{delete e.decision;render();$("detail").focus()};
+}
+function ask(expected){
+ accept=expected;
+ const support=current===events[0];
+ $("dialogTitle").textContent=expected?"Recognize this event?":support?"Take back control":"Check remote sign-ins";
+ $("advice").innerHTML=expected?
+ '<p>Only choose this if you recognize the activity. Future launches and escalations will still get their own review.</p>':
+ support?'<ol><li>Hang up and disconnect Wi-Fi or unplug Ethernet.</li><li>Contact a trusted technician independently. Ask them to check for unattended access.</li><li>If you shared financial information, call your bank using the number on your card.</li></ol>':
+ '<ol><li>Check who was trying to use Remote Desktop.</li><li>Look for successful sign-ins you do not recognize.</li><li>Review Remote Desktop settings with the device owner.</li></ol>';
+ $("advice").innerHTML+='<p class="hint">This records a review in the demo only. No access or network settings will change.</p>';
+ $("commit").textContent=expected?"Mark expected":"Mark reviewed";
+ $("confirm").showModal();
+ $("cancel").focus();
+}
+function render(){
+ const open=pending(), n=open.length;
+ $("count").textContent=n?(n===1?"1 alert needs review":n+" alerts need review"):"No alerts awaiting review";
+ $("priority").textContent=open.includes(events[0])?"1 high priority · Remote access":n?"Check remote sign-ins":"All alerts reviewed";
+ $("activity").hidden=daily;$("report").hidden=!daily;
+ $("daily").setAttribute("aria-pressed",daily);$("inbox").setAttribute("aria-pressed",!daily);
+ const rows=visible();
+ if(!rows.includes(current))current=rows[0];
+ $("list").innerHTML=rows.map(eventRow).join("")||'<div class="empty">No alerts awaiting review.</div>';
+ showDetail(current);
+ const hourly=[3,4,2,3,2,1,1,1,1,1,1,2,1,1,2,1,3,5,4,3,7,4,3,8];
+ $("dailyCount").textContent=hourly.reduce((a,b)=>a+b)+" observations · 2 alerts";
+ $("dailySummary").textContent="Windows flagged a remote access app and repeated sign-in failures. The router also reported a temporary DNS change.";
+ $("chart").innerHTML=hourly.map((v,i)=>'<div class="bar '+([20,23].includes(i)?"hot":"")+'" style="height:'+v*12+'%" title="'+v+' observations">'+v+'</div>').join("");
+ $("pending").innerHTML=open.map(eventRow).join("")||'<p class="hint">All alerts reviewed. Review decisions do not confirm remediation.</p>';
+}
+function selectEvent(e){
+ daily=false;
+ if(!visible().includes(e))$("filter").value="all";
+ current=e;render();
+ $("detail").focus({preventScroll:true});
+ if(innerWidth<=790)$("detail").scrollIntoView({block:"start"});
+}
+document.addEventListener("click",e=>{
+ const row=e.target.closest("[data-index]");
+ if(row)selectEvent(events[Number(row.dataset.index)]);
+});
+$("filter").onchange=render;
+$("inbox").onclick=()=>{daily=false;render()};
+$("daily").onclick=()=>{daily=true;render()};
+$("preview").onclick=()=>{$("toast").hidden=false;$("openToast").focus()};
+$("dismiss").onclick=()=>{$("toast").hidden=true;$("preview").focus()};
+$("openToast").onclick=()=>{$("toast").hidden=true;selectEvent(events[0])};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("confirm").open&&!$("toast").hidden)$("dismiss").click()});
+$("cancel").onclick=()=>$("confirm").close();
+$("commit").onclick=()=>{
+ current.decision=accept?"Expected":"Reviewed";
+ $("confirm").close();
+ $("filter").value="all";
+ render();$("detail").focus();
+};
+$("reset").onclick=()=>{
+ events.forEach(e=>delete e.decision);
+ current=events[0];daily=false;$("filter").value="all";$("toast").hidden=true;render();
+};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+{
+  "normal": {
+    "Schema": 2,
+    "BootID": "boot-a",
+    "StreamID": "stream-a",
+    "Sequence": 1,
+    "Heartbeat": "2026-12-21T13:00:00Z",
+    "LastWindow": "2026-12-21T13:00:00Z",
+    "JournalOK": true,
+    "DNS": "ok",
+    "Events": [],
+    "DroppedEvents": 0,
+    "Latest": {
+      "At": "2026-12-21T13:00:00Z",
+      "State": "normal",
+      "Counts": {
+        "Drops": 16,
+        "NewPackets": 20,
+        "UploadMiB": 4
+      }
+    },
+    "Alerts": [],
+    "Cloud": "review pending",
+    "Review": "",
+    "ReviewedAt": null
+  },
+  "dns": {
+    "Schema": 2,
+    "BootID": "boot-a",
+    "StreamID": "stream-a",
+    "Sequence": 2,
+    "Heartbeat": "2026-12-21T13:00:02Z",
+    "LastWindow": "2026-12-21T13:00:00Z",
+    "JournalOK": true,
+    "DNS": "policy",
+    "Events": [
+      {
+        "ID": "one",
+        "At": "2026-12-21T13:00:02Z",
+        "Number": 1,
+        "Kind": "policy",
+        "Severity": "critical"
+      }
+    ],
+    "DroppedEvents": 0,
+    "Latest": {
+      "At": "2026-12-21T13:00:00Z",
+      "State": "normal",
+      "Counts": {
+        "Drops": 16,
+        "NewPackets": 20,
+        "UploadMiB": 4
+      }
+    },
+    "Alerts": [],
+    "Cloud": "review pending",
+    "Review": "",
+    "ReviewedAt": null
+  },
+  "stale": {
+    "Schema": 2,
+    "BootID": "boot-a",
+    "StreamID": "stream-a",
+    "Sequence": 2,
+    "Heartbeat": "2026-12-21T12:58:00Z",
+    "LastWindow": "2026-12-21T13:00:00Z",
+    "JournalOK": true,
+    "DNS": "policy",
+    "Events": [
+      {
+        "ID": "one",
+        "At": "2026-12-21T13:00:02Z",
+        "Number": 1,
+        "Kind": "policy",
+        "Severity": "critical"
+      }
+    ],
+    "DroppedEvents": 0,
+    "Latest": {
+      "At": "2026-12-21T13:00:00Z",
+      "State": "normal",
+      "Counts": {
+        "Drops": 16,
+        "NewPackets": 20,
+        "UploadMiB": 4
+      }
+    },
+    "Alerts": [],
+    "Cloud": "review pending",
+    "Review": "",
+    "ReviewedAt": null
+  },
+  "reboot": {
+    "Schema": 2,
+    "BootID": "boot-b",
+    "StreamID": "stream-b",
+    "Sequence": 1,
+    "Heartbeat": "2026-12-21T13:00:25Z",
+    "LastWindow": "2026-12-21T13:00:00Z",
+    "JournalOK": true,
+    "DNS": "policy",
+    "Events": [
+      {
+        "ID": "one",
+        "At": "2026-12-21T13:00:02Z",
+        "Number": 1,
+        "Kind": "policy",
+        "Severity": "critical"
+      }
+    ],
+    "DroppedEvents": 0,
+    "Latest": {
+      "At": "2026-12-21T13:00:00Z",
+      "State": "normal",
+      "Counts": {
+        "Drops": 16,
+        "NewPackets": 20,
+        "UploadMiB": 4
+      }
+    },
+    "Alerts": [],
+    "Cloud": "review pending",
+    "Review": "",
+    "ReviewedAt": null
+  },
+  "dropped": {
+    "Schema": 2,
+    "BootID": "boot-b",
+    "StreamID": "stream-b",
+    "Sequence": 2,
+    "Heartbeat": "2026-12-21T13:00:45Z",
+    "LastWindow": "2026-12-21T13:00:00Z",
+    "JournalOK": true,
+    "DNS": "ok",
+    "Events": [
+      {
+        "ID": "four",
+        "Number": 4,
+        "At": "2026-12-21T13:00:44Z",
+        "Kind": "ok",
+        "Severity": "info"
+      }
+    ],
+    "DroppedEvents": 3,
+    "Latest": {
+      "At": "2026-12-21T13:00:00Z",
+      "State": "normal",
+      "Counts": {
+        "Drops": 16,
+        "NewPackets": 20,
+        "UploadMiB": 4
+      }
+    },
+    "Alerts": [],
+    "Cloud": "review pending",
+    "Review": "",
+    "ReviewedAt": null
+  }
+}
