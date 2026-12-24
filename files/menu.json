@@ -1,0 +1,8 @@
+{
+  "admin/status/perimeter": {
+    "title": "Perimeter review",
+    "order": 85,
+    "action": { "type": "view", "path": "perimeter" },
+    "depends": { "acl": [ "perimeter-review" ] }
+  }
+}

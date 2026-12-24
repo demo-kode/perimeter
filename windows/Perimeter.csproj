@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>Perimeter</AssemblyName>
+    <ApplicationIcon>Perimeter.ico</ApplicationIcon>
+    <RootNamespace>Perimeter</RootNamespace>
+    <DefaultItemExcludes>$(DefaultItemExcludes);.dotnet/**;.artifacts/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Perimeter.ico"/>
+    <EmbeddedResource Include="../testdata/reports.json" LogicalName="reports.json" />
+  </ItemGroup>
+</Project>

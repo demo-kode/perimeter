@@ -1,0 +1,12 @@
+{
+  "perimeter-review": {
+    "description": "Read aggregate perimeter alerts",
+    "read": {
+      "ubus": { "file": [ "read" ] },
+      "file": {
+        "/var/run/perimeter-review/public/status.json": [ "read" ],
+        "/tmp/run/perimeter-review/public/status.json": [ "read" ]
+      }
+    }
+  }
+}

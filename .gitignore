@@ -1,0 +1,47 @@
+# Local lab inputs, credentials and generated reports
+__pycache__/
+*.pyc
+*.clixml
+*.dpapi
+*.dpapi.json
+*.cfg
+*.netrc
+*.key
+*.pem
+*.log
+*.zip
+*.preview
+profile.json
+session-facts.json
+status.json
+history.json
+*_known_hosts
+private/
+perimeter-home/
+perimeter-vm/
+perimeter-builder/
+two-networks/
+assumed-r7450/
+
+# Local builds, private Sysmon bundles and firmware images
+.artifacts/
+*.exe
+*.dll
+*.pdb
+*.sys
+*.apk
+*.ipk
+*.img
+*.bin
+*.vhdx
+*.raw
+*.iso
+*.tar.gz
+
+# Standalone development outputs
+/src/perimeter-review
+/bin/
+/obj/
+/build_dir/
+.env
+.env.*
