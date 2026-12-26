@@ -21,6 +21,9 @@ func TestSharedReports(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, row := range rows {
+		if row.History != nil {
+			t.Fatal(name, "legacy fixture unexpectedly contains history")
+		}
 		b, err := json.Marshal(row)
 		var got any
 		if err != nil || json.Unmarshal(b, &got) != nil || !reflect.DeepEqual(originals[name], got) || row.Schema != 2 || len(b) > 32768 || row.StreamID == "" {
@@ -38,6 +41,53 @@ func TestSharedReports(t *testing.T) {
 	}
 	if next.Heartbeat.Sub(rows["stale"].Heartbeat) < 40*time.Second || next.BootID == rows["reboot"].BootID || rows["dropped"].DroppedEvents != 3 {
 		t.Fatal("missing failure case")
+	}
+}
+
+func TestChartHistory(t *testing.T) {
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	s := status{Cloud: "review pending"}
+	states := []string{"learning", "normal", "local", "local (learning)", "sustained outbound spike"}
+	var want []reading
+	for i := 0; i < 13; i++ {
+		// Slightly short windows exercise the count limit before expiry.
+		r := reading{start.Add(time.Duration(i) * 295 * time.Second), states[i%len(states)], metrics{Drops: uint64(i)}}
+		s.record(r)
+		want = append(want, r)
+	}
+	if !reflect.DeepEqual(s.History, want[1:]) || s.Latest != want[12] || s.Alerts[0] != want[12] || s.Cloud != "review pending" {
+		t.Fatal("incorrect chart order, latest reading or alert state")
+	}
+	replacement := reading{At: s.Latest.At, State: "normal"}
+	s.record(replacement)
+	if len(s.History) != 12 || s.History[11] != replacement || s.Alerts[0] != want[12] {
+		t.Fatal("duplicate time must replace only the chart entry")
+	}
+	s.record(want[1])
+	if !reflect.DeepEqual(s.History, want[1:2]) {
+		t.Fatal("clock regression retained future windows")
+	}
+}
+
+func TestChartGaps(t *testing.T) {
+	var s status
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	first := reading{At: start, State: "normal"}
+	s.record(first)
+	for i, state := range []string{"waiting for counters", "resynchronizing", "telemetry unavailable"} {
+		s.record(reading{At: start.Add(time.Duration(i+1) * interval), State: state})
+	}
+	if len(s.History) != 1 || s.History[0] != first {
+		t.Fatal("gap added a placeholder or removed a valid zero window")
+	}
+	s.trimHistory(start.Add(time.Hour - time.Second))
+	if len(s.History) != 1 {
+		t.Fatal("premature expiry")
+	}
+	s.trimHistory(start.Add(time.Hour))
+	data, err := json.Marshal(s)
+	if err != nil || len(s.History) != 0 || strings.Contains(string(data), `"History"`) {
+		t.Fatal("expired history should be omitted during an outage", err)
 	}
 }
 
@@ -150,12 +200,15 @@ func TestReportBudget(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "report")
 	now := time.Now().UTC()
 	s := status{health: initialHealth(path), Cloud: "review complete", ReviewedAt: &now}
+	s.Watch = &observation{RAMKiB: 1 << 30, OverlayKiB: 1 << 30, CPU: 100, DurationMS: 90000,
+		Policy: 2, Forwards: 2, Redirects: 4096, UPnP: 2, Logs: 1, SSHFailed: 128, Counters: true}
 	for i := 0; i < eventLimit; i++ {
 		s.change([]string{"policy", "unavailable"}[i%2], now)
 	}
 	max := ^uint64(0)
 	for i := 0; i < 12; i++ {
-		s.record(reading{now, "sustained outbound spike", metrics{max, max, max}})
+		at := now.Add(time.Duration(i-11) * interval)
+		s.record(reading{at, "sustained outbound spike", metrics{max, max, max}})
 	}
 	for _, symbol := range []string{"<", "\n", "\"", "a"} {
 		s.Review = strings.Repeat(symbol, 4096)
@@ -165,8 +218,12 @@ func TestReportBudget(t *testing.T) {
 		data, err := readLimited(path, 32768)
 		reply, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "result": []any{0, map[string]string{"data": string(data)}}})
 		var r status
-		if err != nil || len(reply) > 65536 || json.Unmarshal(data, &r) != nil || len(r.Events) != 16 || len(r.Alerts) != 12 || (symbol == "a" && r.Review != s.Review) {
+		if err != nil || len(reply) > 65536 || json.Unmarshal(data, &r) != nil || len(r.Events) != 16 || len(r.Alerts) != 12 || len(r.History) != 12 || !reflect.DeepEqual(r.History, s.History) || (symbol == "a" && r.Review != s.Review) {
 			t.Fatal("report exceeds transport budget or loses data", len(data), len(reply))
 		}
+		if len(data) >= 32768 || len(reply) >= 65536 || !reflect.DeepEqual(r.Watch, s.Watch) || r.Schema != 2 || r.StreamID != s.StreamID {
+			t.Fatal("watch report budget or compatibility", len(data), len(reply))
+		}
+		t.Logf("symbol %q: status %d, RPC %d bytes", symbol, len(data), len(reply))
 	}
 }

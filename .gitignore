@@ -6,7 +6,19 @@ __pycache__/
 *.dpapi.json
 *.cfg
 *.netrc
+*.p12
+*.pfx
+*.pub
 *.key
+*.secret
+*.token
+*.kdbx
+id_rsa*
+id_ed25519*
+.ssh/
+credentials.*
+secrets.*
+secrets/
 *.pem
 *.log
 *.zip
@@ -21,7 +33,7 @@ perimeter-home/
 perimeter-vm/
 perimeter-builder/
 two-networks/
-assumed-r7450/
+assumed-*/
 
 # Local builds, private Sysmon bundles and firmware images
 .artifacts/
@@ -37,6 +49,15 @@ assumed-r7450/
 *.raw
 *.iso
 *.tar.gz
+*.tar
+*.tar.xz
+*.tar.zst
+*.tgz
+/openwrt*/
+/sdk/
+/dist/
+/out/
+/perimeter-review/
 
 # Standalone development outputs
 /src/perimeter-review

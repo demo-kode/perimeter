@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Separate counter-only hooks bracket the stock fw4 priority (0).
+# Separate counter-only hooks bracket management guards (-10) and fw4 (0).
 set -eu
 wan=$1
 lan=$2
@@ -46,7 +46,7 @@ create table inet perimeter_review {
 	counter out_new { }
 	counter out_bytes { }
 	chain input_before {
-		type filter hook input priority -1; policy accept;
+		type filter hook input priority -11; policy accept;
 		iifname "$wan" counter name in_before
 	}
 	chain input_after {
@@ -54,7 +54,7 @@ create table inet perimeter_review {
 		iifname "$wan" counter name in_after
 	}
 	chain forward_before {
-		type filter hook forward priority -1; policy accept;
+		type filter hook forward priority -11; policy accept;
 		iifname "$wan" counter name in_before
 	}
 	chain forward_after {

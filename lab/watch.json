@@ -1,0 +1,6 @@
+{
+    "RAMKiB": 49152, "OverlayKiB": 6144, "CPU": 23, "DurationMS": 147, "Pressure": 0,
+    "Policy": 0, "Forwards": 0, "Redirects": 2, "UPnP": 1, "Offload": 0,
+    "Devices": 1, "FW4": 1, "Aggregate": 1, "Inbound": 1, "ClockJump": 0,
+    "Logs": 1, "SSHOK": 0, "SSHFailed": 0, "WebOK": 0, "WebFailed": 0, "Counters": true
+}

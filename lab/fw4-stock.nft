@@ -1,0 +1,61 @@
+# Synthetic numeric-priority listing of the relevant stock filter chains.
+table inet fw4 {
+    chain input {
+        type filter hook input priority 0; policy drop;
+        iif "lo" accept comment "!fw4: Accept traffic from loopback"
+        ct state vmap { established : accept, related : accept }
+        tcp flags & (fin | syn | rst | ack) == syn jump syn_flood
+        iifname "lan" jump input_lan
+        iifname "wan" jump input_wan
+        jump handle_reject
+    }
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+        ct state vmap { established : accept, related : accept }
+        iifname "lan" jump forward_lan
+        iifname "wan" jump forward_wan
+        jump handle_reject
+    }
+    chain syn_flood {
+        limit rate 25/second burst 50 packets return
+        drop
+    }
+    chain input_lan {
+        accept
+    }
+    chain forward_lan {
+        accept
+    }
+    chain input_wan {
+        meta nfproto ipv4 udp dport 68 counter packets 1 bytes 300 accept
+        icmp type echo-request counter packets 3 bytes 168 accept
+        ip protocol igmp counter packets 0 bytes 0 accept
+        ip6 daddr fe80::/10 udp dport 546 counter packets 0 bytes 0 accept
+        ip6 saddr fe80::/10 icmpv6 type . icmpv6 code { 130 . 0, 131 . 0, 132 . 0, 143 . 0 } counter packets 0 bytes 0 accept
+        icmpv6 type { 1, 3, 128, 129, 133, 134 } limit rate 1000/second burst 5 packets counter packets 3 bytes 240 accept
+        icmpv6 type . icmpv6 code { 2 . 0, 4 . 0, 4 . 1, 135 . 0, 136 . 0 } limit rate 1000/second burst 5 packets counter packets 1 bytes 90 accept
+        ct status dnat accept
+        jump reject_from_wan
+    }
+    chain forward_wan {
+        icmpv6 type { 1, 3, 128, 129 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept
+        icmpv6 type . icmpv6 code { 2 . 0, 4 . 0, 4 . 1 } limit rate 1000/second burst 5 packets counter packets 0 bytes 0 accept
+        meta l4proto esp counter packets 3 bytes 456 jump accept_to_lan
+        udp dport 500 counter packets 0 bytes 0 jump accept_to_lan
+        ct status dnat accept
+        jump reject_to_wan
+    }
+    chain accept_to_lan {
+        oifname "lan" counter packets 5 bytes 600 accept
+    }
+    chain reject_from_wan {
+        iifname "wan" counter packets 12 bytes 700 jump handle_reject
+    }
+    chain reject_to_wan {
+        oifname "wan" counter packets 3 bytes 210 jump handle_reject
+    }
+    chain handle_reject {
+        meta l4proto tcp reject with tcp reset
+        reject with icmpx type port-unreachable
+    }
+}

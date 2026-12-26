@@ -162,6 +162,11 @@ func (j *recorder) update(h *health, now time.Time, changed bool) bool {
 }
 
 func (s *status) flush(now time.Time) {
+	s.Watch = readObservation(runtimeDir+"watch", now)
+	if s.Watch != nil {
+		s.Watch.Counters = s.LastWindow != nil && !now.Before(*s.LastWindow) &&
+			now.Sub(*s.LastWindow) <= interval+30*time.Second && s.Latest.At.Equal(*s.LastWindow)
+	}
 	if err := s.publish(reportPath, now); err != nil {
 		fmt.Println("Cannot publish perimeter status")
 	}

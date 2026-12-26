@@ -1,0 +1,11 @@
+{
+  "perimeter-inbound": {
+    "description": "Read the private Perimeter inbound sample",
+    "write": {
+      "ubus": { "file": [ "read" ] },
+      "file": {
+        "/tmp/perimeter-inbound/current": [ "read" ]
+      }
+    }
+  }
+}

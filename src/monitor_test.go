@@ -42,6 +42,74 @@ func TestCounters(t *testing.T) {
 	}
 }
 
+func TestLearningWindows(t *testing.T) {
+	var h history
+	var report status
+	for i, tc := range []struct {
+		counts metrics
+		alert  bool
+	}{
+		{metrics{118, 773, 46}, false},
+		{metrics{499, 199, 99}, false},
+		{metrics{499, 200, 99}, false},
+		{metrics{0, 820, 0}, false},
+		{metrics{499, 1 << 40, 99}, false},
+		{metrics{499, 0, 100}, true},
+		{metrics{500, 0, 99}, true},
+		{metrics{500, 820, 100}, true},
+		{metrics{118, 773, 46}, false},
+	} {
+		slot := int64(28800 + i)
+		state, review := h.observe(slot, tc.counts)
+		want, alerts := "learning", len(report.Alerts)
+		if tc.alert {
+			want = "local (learning)"
+			alerts++
+		}
+		if state != want || review != nil {
+			t.Fatalf("%+v: state %q, review %v", tc.counts, state, review)
+		}
+		r := reading{At: time.Unix(slot*300, 0), State: state, Counts: tc.counts}
+		report.record(r)
+		if report.Latest != r || len(report.History) != i+1 || report.History[i] != r ||
+			len(report.Alerts) != alerts || (tc.alert && report.Alerts[0] != r) {
+			t.Fatalf("unexpected chart or alert history for %+v", r)
+		}
+	}
+}
+
+func TestLearnedPacketBoundaries(t *testing.T) {
+	const start = 28800
+	for _, tc := range []struct {
+		samples int64
+		median  uint64
+		packets uint64
+		want    string
+	}{
+		{11, 40, 773, "learning"},
+		{12, 40, 199, "normal"},
+		{12, 40, 200, "local"},
+		{12, 60, 239, "normal"},
+		{12, 60, 240, "local"},
+	} {
+		var h history
+		for i := int64(0); i < tc.samples; i++ {
+			h.observe(start+i, metrics{10, tc.median, 25})
+		}
+		// Neither packet-only nor upload-only readings can arm a review.
+		for i, m := range []metrics{{10, tc.packets, 1}, {10, 240, 100}, {10, 0, 100}, {10, 240, 100}, {10, 240, 100}} {
+			state, review := h.observe(start+288+int64(i), m)
+			if i == 0 && state != tc.want {
+				t.Fatalf("%+v: got %q", tc, state)
+			}
+			wantReview := tc.samples == 12 && i == 4
+			if (review != nil) != wantReview || (state == "sustained outbound spike") != wantReview {
+				t.Fatalf("%+v window %d: state %q, review %v", tc, i, state, review)
+			}
+		}
+	}
+}
+
 func TestBaseline(t *testing.T) {
 	var h history
 	const start = 288 * 100
