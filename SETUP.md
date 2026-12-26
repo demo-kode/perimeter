@@ -12,22 +12,54 @@ Perimeter can monitor an OpenWrt gateway, a Windows PC, or both. Local monitorin
 
 ## Prepare the gateway
 
-Use a working OpenWrt router with firewall4, a trusted wired management connection and the `perimeter-review` package. The package targets OpenWrt 25.12.7. This guide leaves the router's WAN, DHCP, Wi-Fi, forwarding and firewall policy in place. Router migration and network segmentation are outside the scope of this package.
+Use a working OpenWrt 25.12 gateway with firewall4, ca-bundle, sufficient free storage and RAM, and a trusted wired management connection. Install LuCI if you want the dashboard. This plugin leaves WAN, DHCP, Wi-Fi, forwarding and firewall policy in place. It ships no firmware or SDK. This repository provides [maintainer build instructions](README.md#build-and-test) and no public binary feed.
 
-1. Find the router's LAN address. On Windows, run `ipconfig` and look for **Default Gateway** on the wired adapter. Confirm it is the managed router. Replace `GATEWAY` in commands with that address.
-2. From a terminal run `ssh root@GATEWAY`. Verify the host key against a trusted record or console. Stop on an unexplained mismatch. Run the following checks **on the router**.
+Connect with `ssh root@GATEWAY`, substituting the gateway's LAN address. Verify its host key against a trusted record or console. Run the following on the router and stop if there are pending UCI or LuCI edits.
 
 ```sh
 ubus call system board
-test -x /etc/init.d/perimeter-review && uci show perimeter
+apk --print-arch
+df -h /overlay /tmp
 uci changes
 ifstatus wan
 ifstatus lan
 ```
 
-If the service or configuration is missing, install a trusted build for the exact release and architecture first. This fork supplies [build instructions](README.md#build-and-test). It does not publish a package feed. For a locally signed APK on the lab release, copy the APK and its independently verified signing public key to a private directory on the router. From that directory, put the trusted key alone in a `keys` subdirectory and name the APK `perimeter.apk`. With dependencies installed, run `apk --keys-dir ./keys verify ./perimeter.apk` and only on success run `apk --keys-dir ./keys --no-network add ./perimeter.apk`. Stop on errors and recheck the service. Never bypass signature checks or use an x86 test package on another architecture.
+For a fresh install, use only the router's trusted feeds matching its exact release and architecture. Install dependencies first. The inbound monitor uses `stat -c` for ownership checks, which a stock BusyBox build can lack. Stop on any error.
 
-If `uci changes` prints anything, finish or discard those edits through their original interface first. Do not edit LuCI and the terminal at the same time. If monitoring is already enabled, go to [verification](#verify-operation). A restart clears in-memory traffic learning.
+```sh
+apk update &&
+    apk add firewall4 ca-bundle coreutils-stat &&
+    stat -c '%u' /tmp
+```
+
+Obtain the matching, individually signed APK and its signer's **public** PEM key. Obtain the SHA-256 digest of that exact public key file from the maintainer through a separate authenticated channel. On the router, create a fresh private directory. Stop if either directory already exists or creation fails.
+
+```sh
+mkdir -m 700 /tmp/perimeter-install &&
+    mkdir -m 700 /tmp/perimeter-install/keys
+```
+
+From your computer, substitute the actual absolute file paths and verified gateway address. Copy only these two files. The setup command is in the APK.
+
+```sh
+scp -O "/path/to/perimeter-review.apk" "root@GATEWAY:/tmp/perimeter-install/perimeter.apk" &&
+    scp -O "/path/to/public-key.pem" "root@GATEWAY:/tmp/perimeter-install/keys/public-key.pem"
+```
+
+Back on the router, replace the placeholder with the independently verified 64-character lowercase digest. Keep only that public key in the temporary key directory. APK resolves the key directory from its root, so use the absolute path shown. The following commands limit trust to this invocation and stop before installation if either check fails.
+
+```sh
+expected='REPLACE_WITH_TRUSTED_SHA256'
+printf '%s  %s\n' "$expected" "/tmp/perimeter-install/keys/public-key.pem" | sha256sum -c - &&
+    apk --keys-dir "/tmp/perimeter-install/keys" verify "/tmp/perimeter-install/perimeter.apk" &&
+    apk --keys-dir "/tmp/perimeter-install/keys" --no-network add "/tmp/perimeter-install/perimeter.apk" &&
+    command -v perimeter-setup
+```
+
+Continue to [guided setup](#guided-first-setup) only on success. Never bypass verification or add the key to the global trust store. The temporary files disappear on reboot. See [stop, restore or remove](#stop-or-restore) to undo installation.
+
+For an upgrade, first back up `/etc/config/perimeter` privately, record startup and cloud settings, and check the release notes. Package changes may restart monitoring and reset RAM learning. Check for configuration conflicts, retained settings and a fresh heartbeat afterward. Avoid running first setup over an existing monitor. Use [manual configuration](#manual-configuration) to change devices.
 
 ### Choose devices
 
@@ -35,18 +67,16 @@ Use the value of **l3_device** for each connected network. For example, `ifstatu
 
 ## Guided first setup
 
-From the [package folder](.) **on your PC**, copy the [setup script](configure-local.sh) from a trusted checkout. The script is separate from the APK. Use a new private directory in router RAM. Run one command at a time and stop on any error, including an existing directory.
+Run the packaged command as root in the router shell.
 
 ```sh
-ssh root@GATEWAY 'mkdir -m 700 /tmp/perimeter-setup'
-scp -O configure-local.sh root@GATEWAY:/tmp/perimeter-setup/
-ssh -t root@GATEWAY 'sh /tmp/perimeter-setup/configure-local.sh'
+perimeter-setup
 ```
 
 1. Check the suggested WAN and primary LAN names against **l3_device**. Press Enter to accept each or type the correct device.
 2. Enter additional LAN devices separated by spaces. Leave blank for a single LAN.
-3. Review the summary. Press Enter to cancel or type `ENABLE` to save, enable startup and start local monitoring. Note the printed backup path. The script refuses pending edits, an active monitor, cloud mode, an occupied table, and missing or duplicate devices. It leaves DNS approval to you.
-4. Return to the router SSH shell for [verification](#verify-operation) and [DNS approval](#approve-dns). Skip the manual configuration below.
+3. Review the summary. Press Enter to cancel or type `ENABLE` to save, enable startup and start local monitoring. Note the printed backup path. The script refuses pending edits, an active monitor, cloud mode, either occupied passive table, unreadable firewall state, and missing or duplicate devices. It leaves DNS approval to you.
+4. Continue with [verification](#verify-operation) and [DNS approval](#approve-dns). Skip the manual configuration below.
 
 ## Manual configuration
 
@@ -60,7 +90,7 @@ Use this path for an existing installation or in place of the script. The file i
 | `lan` | `br-lan` | One primary internal Linux device. |
 | `extra_lans` | absent | Space-separated additional internal devices. All LANs contribute to the same totals. |
 
-Device names must be unique across all three settings, 1–15 characters, using letters, numbers, dots, underscores or hyphens. Use existing interfaces only. The service reserves the nftables table `inet perimeter_review`.
+Device names must be unique across all three settings, 1–15 characters, using letters, numbers, dots, underscores or hyphens. Use existing interfaces only. The service reserves the nftables tables `inet perimeter_review` and `inet perimeter_inbound`. Check both names are free before first use.
 
 On the router check `uci changes` is empty and save the current settings before editing. Record whether `/etc/init.d/perimeter-review enabled` succeeds so you can restore boot behavior.
 
@@ -92,11 +122,13 @@ Open **Status → Perimeter review** in LuCI or use the following in the router 
 ```sh
 /etc/init.d/perimeter-review enabled && echo 'Startup enabled'
 /etc/init.d/perimeter-review status
-nft list table inet perimeter_review
+nft list tables
 cat /var/run/perimeter-review/public/status.json
 ```
 
 Run the last command again after about 25 seconds. Check that `Heartbeat` advances, `JournalOK` is true and `Cloud` is `disabled` for local-only operation. Expect a new traffic window after about five minutes. Initial `resynchronizing` is normal. A new DNS sensor should show `unarmed` until approved.
+
+Look for both passive tables and `inet fw4`. Stock firewall4 can report limited coverage because the optional wired management and isolation guards are absent. The plugin observes existing rules and installs only passive counters and sampling. It does not create those guards or certify firewall safety. Check the [coverage limits](README.md#reading-the-dashboard) before interpreting warnings. If the LuCI entry is missing, sign out and back in and refresh the page.
 
 ## Approve DNS
 
@@ -129,7 +161,7 @@ To also view the gateway, [create a read-only reporter and verify the certificat
 
 ## Stop or restore
 
-To stop collection now and at startup, run the following on the router.
+Finish any pending edits first. To stop collection now and at startup, run these commands on the router. Stop on any error.
 
 ```sh
 /etc/init.d/perimeter-review stop
@@ -140,7 +172,9 @@ uci commit perimeter
 
 To restore a saved configuration before reboot, stop the service, confirm no pending edits, and copy the printed backup path back to `/etc/config/perimeter` using `cp`. Check `uci show perimeter` before restarting. Restore the previous startup choice with `enable` or `disable` and run `/etc/init.d/perimeter-review start` if it was running. The configuration backup excludes the DNS baseline, account and history.
 
-After stopping, the monitor table should disappear and `nft list table inet fw4` should still succeed. On Windows, **Stop monitoring**, **Pause router** and **Forget router** have separate effects. See [Windows controls and removal](windows/README.md#quiet-installation-on-one-pc).
+After stopping, both passive tables should disappear and `nft list table inet fw4` should still succeed. To uninstall, first [disconnect any optional account](README.md#optional-chatgpt-plan-access) and save any settings you need. Review dependencies with `apk --simulate del perimeter-review` before running `apk del perimeter-review`. Removal can leave `/etc/config/perimeter`, `/etc/perimeter-dns.baseline`, DNS history under `/etc/perimeter-events/`, private session data under `/etc/perimeter-review/` and the `perimeter` and `perisense` service accounts and groups. Keep any remaining data private. Check ownership and other uses before deciding whether to remove these separately.
+
+On Windows, **Stop monitoring**, **Pause router** and **Forget router** have separate effects. See [Windows controls and removal](windows/README.md#quiet-installation-on-one-pc).
 
 ## Keep private data out of Git
 

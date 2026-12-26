@@ -116,7 +116,7 @@ func (h *history) observe(slot int64, m metrics) (string, *summary) {
 	prior := h.elevated && slot == h.last+1
 	h.last, h.elevated = slot, false
 	if len(drops) < 12 {
-		if m.Drops >= 500 || m.NewPackets >= 200 || m.UploadMiB >= 100 {
+		if m.Drops >= 500 || m.UploadMiB >= 100 {
 			return "local (learning)", nil
 		}
 		return "learning", nil
@@ -142,17 +142,38 @@ type reading struct {
 }
 type status struct {
 	health
+	Watch      *observation `json:"Watch,omitempty"`
 	Latest     reading
+	History    []reading `json:"History,omitempty"`
 	Alerts     []reading
 	Cloud      string
 	Review     string
 	ReviewedAt *time.Time
 }
 
+// Age out chart windows even when an outage produces no new readings.
+func (s *status) trimHistory(now time.Time) {
+	for len(s.History) > 0 && now.Sub(s.History[0].At) >= time.Hour {
+		s.History = s.History[1:]
+	}
+}
+
 func (s *status) record(r reading) {
+	if r.At.Before(s.Latest.At) {
+		s.History = nil
+	}
+	s.trimHistory(r.At)
 	s.Latest = r
 	if r.State == "normal" || r.State == "learning" || r.State == "local" || r.State == "local (learning)" || r.State == "sustained outbound spike" {
 		s.LastWindow = &r.At
+		if n := len(s.History); n > 0 && s.History[n-1].At.Equal(r.At) {
+			s.History[n-1] = r
+		} else {
+			s.History = append(s.History, r)
+			if len(s.History) > 12 {
+				s.History = s.History[1:]
+			}
+		}
 	}
 	if r.State == "local" || r.State == "local (learning)" || r.State == "sustained outbound spike" {
 		s.Alerts = append([]reading{r}, s.Alerts...)
@@ -170,7 +191,7 @@ func run(cloud bool) {
 	report := status{health: initialHealth(eventPath), Cloud: "disabled"}
 	journal := recorder{path: eventPath}
 	var pending pendingReview
-	var lastFlush time.Time
+	var lastFlush, lastTick time.Time
 	if cloud {
 		report.Cloud = "enabled, awaiting anomaly"
 	}
@@ -185,6 +206,11 @@ func run(cloud bool) {
 	}
 	for ; ; time.Sleep(time.Second) {
 		now := time.Now()
+		if now.UTC().Before(lastTick) {
+			report.History = nil
+		}
+		lastTick = now.UTC()
+		report.trimHistory(lastTick)
 		changed := report.change(dnsState(runtimeDir+"dns", now), now.UTC())
 		wrote := journal.update(&report.health, now, changed && len(report.Events) > 0)
 		reviewed := pending.poll(&report, resultPath, now)
@@ -206,7 +232,7 @@ func run(cloud bool) {
 		if stamp.Equal(lastStamp) {
 			continue
 		}
-		raw, err := os.ReadFile(snapshotPath)
+		raw, err := readLimited(snapshotPath, 16384)
 		current, parseErr := decodeCounters(raw)
 		m, ok := delta(previous, current)
 		elapsed, wall := now.Sub(lastRead), stamp.Sub(lastStamp)
@@ -219,6 +245,7 @@ func run(cloud bool) {
 			h.elevated = false
 			if wall < 0 {
 				h = history{}
+				report.History = nil
 			}
 			report.record(reading{At: now.UTC(), State: "resynchronizing"})
 			report.flush(now)

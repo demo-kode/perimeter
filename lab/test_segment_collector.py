@@ -63,6 +63,9 @@ class CollectorTest(unittest.TestCase):
         self.assertEqual(single.count("create table"), 1)
         self.assertEqual(single.count("counter name in_before"), 2)
         self.assertEqual(single.count("counter name in_after"), 2)
+        for hook in ("input", "forward"):
+            for side, priority in (("before", -11), ("after", 1)):
+                self.assertIn(f'chain {hook}_{side} {{\n\t\ttype filter hook {hook} priority {priority}; policy accept;', single)
         both = self.collect(" \tbr-iot \n")
         self.assertEqual(both, single.replace(match, 'iifname { "br-lan", "br-iot" } oifname "wan"'))
         self.assertEqual(both.count('iifname {'), 2)
